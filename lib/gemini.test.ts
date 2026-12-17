@@ -67,4 +67,27 @@ describe("Gemini call", () => {
     const down = geminiModel({ apiKey: "k", model: "m", fetch: reply(500, {}) });
     await assert.rejects(down("S", []), (e: unknown) => e instanceof ModelError && e.kind === "unavailable");
   });
+
+  it("keeps Gemini's own error message (but never the key) so the server log says what went wrong", async () => {
+    const bad = geminiModel({
+      apiKey: "secret-key-123",
+      model: "m",
+      fetch: reply(400, { error: { status: "INVALID_ARGUMENT", message: "Invalid JSON payload received." } }),
+    });
+    await assert.rejects(bad("S", []), (e: unknown) => {
+      const msg = (e as Error).message;
+      return msg.includes("400") && msg.includes("INVALID_ARGUMENT") && msg.includes("Invalid JSON payload received.") && !msg.includes("secret-key-123");
+    });
+  });
+
+  it("says when Gemini took too long, separately from a network failure", async () => {
+    const slow = geminiModel({
+      apiKey: "k",
+      model: "m",
+      fetch: async () => {
+        throw new DOMException("timed out", "TimeoutError");
+      },
+    });
+    await assert.rejects(slow("S", []), (e: unknown) => e instanceof ModelError && /took longer than/.test(e.message));
+  });
 });
