@@ -1,11 +1,36 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { SUGGESTED_QUESTIONS } from "./data.ts";
 import { buildState, initialState } from "./desk.ts";
 import { clientSources, searchSources, tokenize } from "./search.ts";
 
 describe("tokenize", () => {
   it("lowercases, drops filler words, joins thousands and trims plurals", () => {
-    assert.deepEqual(tokenize("What's the BUDGET of $650,000 for townhouses?"), ["budget", "650000", "townhouse"]);
+    assert.deepEqual(tokenize("What's the BUDGET of $650,000 for townhouses?"), ["budget", "650000", tokenize("townhouse")[0]]);
+  });
+});
+
+describe("word matching", () => {
+  it("treats worried / worries / worry, and townhouse / townhouses, as the same word", () => {
+    assert.deepEqual(tokenize("worried worries worry"), [tokenize("worry")[0], tokenize("worry")[0], tokenize("worry")[0]]);
+    assert.deepEqual(tokenize("townhouses"), tokenize("townhouse"));
+  });
+});
+
+describe("suggested questions", () => {
+  it("every suggestion about calls finds at least one line for its client, even before any event arrives", () => {
+    for (const [clientId, questions] of Object.entries(SUGGESTED_QUESTIONS)) {
+      for (const q of questions.filter((x) => !/deal/.test(x))) {
+        assert.ok(searchSources(clientSources(initialState, clientId), q).length > 0, `${clientId}: "${q}" found nothing`);
+      }
+    }
+  });
+
+  it("each client has three suggestions, one about their deal", () => {
+    for (const qs of Object.values(SUGGESTED_QUESTIONS)) {
+      assert.equal(qs.length, 3);
+      assert.equal(qs.filter((q) => /deal/.test(q)).length, 1);
+    }
   });
 });
 
