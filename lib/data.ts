@@ -221,3 +221,13 @@ export const PENDING_EVENTS: DeskEvent[] = [
     },
   },
 ];
+
+/** Suggested questions per client. Each one about calls is answered by that client's starting calls (tested). */
+export const SUGGESTED_QUESTIONS: Record<string, string[]> = {
+  priya: ["What budget did she mention?", "What monthly repayment does she want?", "What stage is her deal at?"],
+  tom: ["How much equity does he have?", "What rental yield does he want?", "What stage is his deal at?"],
+  mei: ["What strata fees will she accept?", "Which suburbs is she looking at?", "What stage is her deal at?"],
+  daniel: ["When does he want to buy?", "Which cities would he consider?", "What stage is his deal at?"],
+  sarah: ["How will she pay for the property?", "Will she use a property manager?", "What stage is her deal at?"],
+  arjun: ["How much is his home worth?", "What kind of property does he want?", "What stage is his deal at?"],
+};
