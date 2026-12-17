@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f5f3ee;
+  --color-card: #ffffff;
+  --color-ink: #18211d;
+  --color-ink-soft: #56605a;
+  --color-line: #dcd8cf;
+  --color-pine: #1f4d3a;
+  --color-pine-dark: #163a2b;
+  --color-pine-soft: #e3eee8;
+  --color-brass: #8a5f0e;
+  --color-brass-soft: #f7ecd6;
+  --color-bad: #a61b1b;
+  --color-bad-soft: #fde6e6;
+  --color-sky: #1d4f7a;
+  --color-sky-soft: #e2ecf5;
+
+  --font-sans: var(--font-manrope);
+  --font-mono: var(--font-jbmono);
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-pine);
+  outline-offset: 2px;
+}
+
+@keyframes arrive {
+  from {
+    background-color: var(--color-brass-soft);
+  }
+}
+.arrive {
+  animation: arrive 2.5s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
