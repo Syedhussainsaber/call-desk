@@ -91,7 +91,10 @@ export async function runAsk(input: { state: DeskState; clientId: string; questi
   const { state, clientId, question } = input;
   const client = state.clients.find((c) => c.id === clientId)!;
   const matches = searchSources(clientSources(state, clientId), question);
-  const fallback = (reason: string): AskResult => ({ mode: "search-only", reason: `${reason} ${FALLBACK}`, sources: matches });
+  const fallback = (reason: string): AskResult => {
+    console.warn(`[ask] no AI answer shown: ${reason}`);
+    return { mode: "search-only", reason: `${reason} ${FALLBACK}`, sources: matches };
+  };
 
   const allowed = new Map(matches.map((s) => [s.id, s]));
   const sourceText = matches.length ? matches.map((s) => `[${s.id}] ${s.kind}: ${s.text}`).join("\n") : "(No call lines or notes matched the question.)";
@@ -104,6 +107,7 @@ export async function runAsk(input: { state: DeskState; clientId: string; questi
     try {
       turn = await callModel(SYSTEM_PROMPT, history);
     } catch (e) {
+      console.error(`[ask] model call failed: ${e instanceof Error ? e.message : String(e)}`);
       return fallback(e instanceof ModelError && e.kind === "rate-limited" ? "The AI service is busy right now." : "The AI service didn't respond.");
     }
 

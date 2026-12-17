@@ -45,11 +45,17 @@ export function geminiModel(opts: { apiKey: string; model: string; fetch?: typeo
         body: JSON.stringify(toGeminiBody(system, history)),
         signal: AbortSignal.timeout(opts.timeoutMs ?? 20_000),
       });
-    } catch {
-      throw new ModelError("unavailable", "Could not reach Gemini.");
+    } catch (e) {
+      const timedOut = e instanceof Error && e.name === "TimeoutError";
+      throw new ModelError("unavailable", timedOut ? `Gemini took longer than ${(opts.timeoutMs ?? 20_000) / 1000} s.` : "Could not reach Gemini.");
     }
     if (res.status === 429) throw new ModelError("rate-limited", "Gemini rate limit (429).");
-    if (!res.ok) throw new ModelError("unavailable", `Gemini returned ${res.status}.`);
+    if (!res.ok) {
+      // Gemini's own error text (never the key), so the server log says what went wrong.
+      const err = ((await res.json().catch(() => null)) as { error?: { status?: string; message?: string } } | null)?.error;
+      const detail = [err?.status, err?.message?.slice(0, 300)].filter(Boolean).join(": ");
+      throw new ModelError("unavailable", `Gemini returned ${res.status}${detail ? ` (${detail})` : ""}.`);
+    }
     return fromGeminiResponse(await res.json());
   };
 }
