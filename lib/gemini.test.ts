@@ -20,6 +20,24 @@ describe("Gemini request", () => {
     ]);
     assert.deepEqual(body.tools, [{ functionDeclarations: TOOL_DECLARATIONS }]);
   });
+
+  it("asks for low thinking, because a short lookup doesn't need the slow default", () => {
+    const body = toGeminiBody("S", [{ role: "user", text: "Q" }]);
+    assert.deepEqual(body.generationConfig.thinkingConfig, { thinkingLevel: "low" });
+  });
+});
+
+describe("Gemini timeout", () => {
+  it("waits up to 25 seconds by default", async () => {
+    const slow = geminiModel({
+      apiKey: "k",
+      model: "m",
+      fetch: async () => {
+        throw new DOMException("timed out", "TimeoutError");
+      },
+    });
+    await assert.rejects(slow("S", []), (e: unknown) => e instanceof ModelError && /longer than 25 s/.test(e.message));
+  });
 });
 
 describe("Gemini reply", () => {

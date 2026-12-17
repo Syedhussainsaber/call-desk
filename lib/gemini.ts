@@ -16,7 +16,7 @@ export function toGeminiBody(system: string, history: HistoryItem[]) {
       return { role: "user", parts: h.results.map((r) => ({ functionResponse: { name: r.name, ...(r.id ? { id: r.id } : {}), response: r.response } })) };
     }),
     tools: [{ functionDeclarations: TOOL_DECLARATIONS }],
-    generationConfig: { temperature: 0.2, maxOutputTokens: 2048 },
+    generationConfig: { temperature: 0.2, maxOutputTokens: 2048, thinkingConfig: { thinkingLevel: "low" } },
   };
 }
 
@@ -43,11 +43,11 @@ export function geminiModel(opts: { apiKey: string; model: string; fetch?: typeo
         method: "POST",
         headers: { "content-type": "application/json", "x-goog-api-key": opts.apiKey },
         body: JSON.stringify(toGeminiBody(system, history)),
-        signal: AbortSignal.timeout(opts.timeoutMs ?? 20_000),
+        signal: AbortSignal.timeout(opts.timeoutMs ?? 25_000),
       });
     } catch (e) {
       const timedOut = e instanceof Error && e.name === "TimeoutError";
-      throw new ModelError("unavailable", timedOut ? `Gemini took longer than ${(opts.timeoutMs ?? 20_000) / 1000} s.` : "Could not reach Gemini.");
+      throw new ModelError("unavailable", timedOut ? `Gemini took longer than ${(opts.timeoutMs ?? 25_000) / 1000} s.` : "Could not reach Gemini.");
     }
     if (res.status === 429) throw new ModelError("rate-limited", "Gemini rate limit (429).");
     if (!res.ok) {
